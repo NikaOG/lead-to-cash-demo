@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0f13">
+<meta name="description" content="Lead-to-Cash: a local sample platform that scores requests, drafts replies and quotes for human approval, issues invoices and plans one follow-up. Sample data - fictional company.">
+<title>Lead-to-Cash - from request to paid invoice</title>
+<style>
+/* Full-screen, minimal. Dark base, one lime accent, a paper-coloured section for rhythm.
+   Contrast (WCAG 2.2 AA): --tx #f2f4f7 on --bg #0d0f13 ~ 17:1 | --mu #9aa3af on --bg ~ 7:1 | --limeink #10140a on --lime #b8f20e ~ 14:1
+   --ink #12151a on --paper #f3f1ea ~ 16:1 | --muw #565f6b on --paper ~ 5.6:1 | control border --bd #7b8594 on --bg ~ 5:1 */
+:root{--bg:#0d0f13;--bg2:#13161b;--line:#22262e;--tx:#f2f4f7;--mu:#9aa3af;--lime:#b8f20e;--limeink:#10140a;--paper:#f3f1ea;--ink:#12151a;--muw:#565f6b;--rulew:#d8d4c6;--bd:#7b8594;--red:#ff9a90;--amber:#ffc861;--green:#c9f56b;--sans:"Segoe UI Variable Display","Segoe UI Variable","Segoe UI","SF Pro Display",system-ui,-apple-system,Roboto,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.65 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,40px)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--lime);color:var(--limeink);padding:10px 16px;border-radius:99px;font-weight:500;z-index:20}.skip:focus{left:12px}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px;border-radius:4px}
+.paper :focus-visible{outline-color:var(--ink)}
+main:focus{outline:none}
+a{color:inherit}
+
+/* type: light display, medium text, bold only for actions */
+.lab{font:500 12px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin:0 0 20px}
+.paper .lab{color:var(--muw)}
+.display{font:700 clamp(40px,6.4vw,86px)/1.04 var(--sans);letter-spacing:-.04em;margin:0 0 36px;max-width:19ch}
+.display .soft{color:var(--mu);font-weight:400}
+.h2{font:700 clamp(34px,5vw,64px)/1.06 var(--sans);letter-spacing:-.03em;margin:0 0 64px;max-width:18ch}
+h3{font:600 20px/1.3 var(--sans);margin:0 0 10px}
+.lead{font-size:clamp(18px,1.6vw,21px);line-height:1.6;color:var(--mu);max-width:56ch;margin:0 0 44px}
+.muted{color:var(--mu)}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:10;background:rgba(13,15,19,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,40px);min-height:64px;display:flex;align-items:center;gap:32px}
+.brand{font:600 17px var(--sans);text-decoration:none;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+.brand svg{color:var(--lime)}
+.bar nav{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.bar nav a{text-decoration:none;color:var(--mu);padding:8px 14px;border-radius:99px;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.bar nav a:hover{color:var(--tx)}
+.bar nav a[aria-current]{color:var(--tx);background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* buttons and links */
+.btn{font:500 15px var(--sans);min-height:48px;padding:0 28px;border-radius:99px;border:1px solid var(--bd);background:transparent;color:var(--tx);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:8px}
+.btn:hover:not(:disabled){background:#1b1f26}
+.btn.lime{background:var(--lime);border-color:var(--lime);color:var(--limeink)}.btn.lime:hover:not(:disabled){background:#cdf84d}
+.btn.small{min-height:40px;padding:0 18px;font-size:14px}
+.btn:disabled{cursor:not-allowed;color:#8d96a3;border-color:#2c313a;background:transparent}
+.link{color:var(--tx);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--bd);cursor:pointer;background:none;border:0;font:inherit;padding:8px 2px}.link:hover{text-decoration-color:var(--lime)}
+.cta{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+
+/* landing */
+.hero{min-height:min(calc(100vh - 65px),860px);display:flex;flex-direction:column;justify-content:center;padding-top:72px;padding-bottom:40px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin:clamp(56px,9vh,110px) 0 0;padding:28px 0 0;border-top:1px solid var(--line)}
+.facts dt{font:500 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.facts dd{margin:6px 0 0;font:400 44px/1.1 var(--sans);letter-spacing:-.03em}
+.paper{background:var(--paper);color:var(--ink);padding:clamp(88px,14vw,168px) 0}
+.paper .h2{max-width:14ch}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(40px,8vw,120px)}
+.steps li{display:grid;grid-template-columns:40px 1fr;column-gap:12px;padding:30px 0 34px;border-top:1px solid var(--rulew)}
+.steps .n{grid-row:1/3;font:400 14px var(--mono);color:var(--muw);padding-top:6px}
+.steps h3{margin:0 0 6px}.steps p{margin:0;color:var(--muw);max-width:44ch}
+.dark{padding:clamp(88px,14vw,168px) 0}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(32px,6vw,80px);margin:0 0 72px}
+.trio h3{padding-top:22px;border-top:1px solid var(--line)}.trio p{color:var(--mu);margin:0}
+.foot{border-top:1px solid var(--line);padding:56px 0 72px}
+.foot .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}.foot p{margin:0}.foot .lab{margin-bottom:8px}
+
+/* platform */
+.strip{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-top:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}.strip .grow{flex:1}
+.sample{display:inline-block;background:#e9e4ff;color:#2c2370;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:500;letter-spacing:.02em}
+label{display:block;font-size:13px;color:var(--mu)}label.inl{display:inline-flex;align-items:center;gap:10px}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:400 15px var(--sans);color:var(--tx);background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;min-height:44px}
+label.inl input{width:auto;margin:0;min-height:40px}
+input[disabled],textarea[disabled]{color:#c4cad3;border-color:#2c313a}
+.ph{padding:clamp(48px,8vw,96px) 0 clamp(32px,5vw,56px)}
+.ph h1{font:700 clamp(38px,5.4vw,68px)/1.04 var(--sans);letter-spacing:-.035em;margin:0 0 14px}
+.ph .lede{color:var(--mu);font-size:18px;max-width:60ch;margin:0}
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(24px,4vw,56px);padding:44px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat .lab{margin:0}
+.num{font:400 clamp(34px,4.2vw,58px)/1.05 var(--sans);letter-spacing:-.035em;margin:12px 0 8px}
+.cur{color:var(--mu);font-size:.5em;margin-right:4px;vertical-align:.45em}
+.stat .sub{margin:0;color:var(--mu);font-size:14px}.stat .sub.late{color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,8vw,120px);padding:72px 0 24px}
+.sec{padding:56px 0 24px}
+.lines{list-style:none;margin:0;padding:0}
+.lines li{display:grid;grid-template-columns:minmax(110px,150px) 1fr auto;align-items:center;gap:20px;padding:13px 0;border-top:1px solid var(--line)}
+.lines li:last-child{border-bottom:1px solid var(--line)}
+.lines .t{height:2px;background:var(--line);border-radius:2px}.lines .t i{display:block;height:2px;background:var(--lime)}
+.lines .c{font-variant-numeric:tabular-nums;text-align:right;color:var(--tx)}.lines .c small{color:var(--mu);font-size:13px;margin-left:8px}
+.att{list-style:none;margin:0;padding:0}
+.att li{border-top:1px solid var(--line)}.att li:last-child{border-bottom:1px solid var(--line)}
+.rowlink{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:200px 1fr auto;gap:20px;align-items:center;padding:16px 4px;min-height:60px}
+.rowlink:hover{background:var(--bg2)}.rowlink .why{color:var(--mu)}.rowlink .go{color:var(--lime);font-size:14px}
+
+.split{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:clamp(40px,7vw,104px);padding:40px 0 24px;align-items:start}
+.filt{display:flex;gap:22px;margin:0 0 24px;flex-wrap:wrap}
+.filt button{background:none;border:0;color:var(--mu);font:inherit;font-size:14px;padding:8px 0;cursor:pointer;border-bottom:1px solid transparent;min-height:40px}
+.filt button[aria-pressed="true"]{color:var(--tx);border-bottom-color:var(--lime)}
+.rl{list-style:none;margin:0;padding:0}
+.rq{width:100%;background:none;border:0;border-left:2px solid transparent;border-top:1px solid var(--line);color:var(--mu);font:inherit;text-align:left;cursor:pointer;padding:14px 4px 14px 16px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;min-height:64px}
+.rl li:last-child .rq{border-bottom:1px solid var(--line)}
+.rq:hover{background:var(--bg2)}
+.rq .nm{color:var(--tx);font-weight:400}.rq .sg{font-size:13px;grid-column:1}.rq .sc{grid-column:2;grid-row:1/3;align-self:center;font:400 22px var(--sans);color:var(--tx)}
+.rq[aria-current="true"]{border-left-color:var(--lime);background:var(--bg2)}
+.tier{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}.tier::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--bd)}
+.tier.hot::before{background:var(--lime)}.tier.warm::before{background:#9ccaff}.tier.cool::before{background:var(--amber)}.tier.low::before,.tier.review::before{background:var(--red)}
+.dt h2{font:700 clamp(30px,3.6vw,44px)/1.1 var(--sans);letter-spacing:-.03em;margin:0 0 8px}
+.dt .meta{color:var(--mu);margin:0 0 20px}.dt .msg{max-width:62ch;margin:0 0 8px;color:var(--tx)}
+.snav{display:flex;gap:36px;margin:36px 0 36px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.snav button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mu);font:inherit;padding:12px 0;cursor:pointer;min-height:44px}
+.snav button[aria-current="step"]{color:var(--tx);border-bottom-color:var(--lime)}
+.bigscore{font:400 clamp(56px,7vw,92px)/1 var(--sans);letter-spacing:-.04em;margin:0 0 8px}.bigscore small{font-size:.32em;color:var(--mu);letter-spacing:0;margin-left:6px}
+.note{color:var(--mu);font-size:14px;margin:6px 0 20px;max-width:64ch}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px solid var(--line);padding:12px 12px 12px 0;text-align:left;vertical-align:top}th{color:var(--mu);font:500 12px var(--sans);letter-spacing:.1em;text-transform:uppercase;border-top:0;padding-top:0}
+tr:last-child td{border-bottom:1px solid var(--line)}.n{text-align:right;white-space:nowrap}.scroll{overflow:auto}
+.alert{border-left:2px solid var(--red);padding:6px 0 6px 16px;margin:0 0 24px;color:#ffc2bb}.ok{border-left:2px solid var(--lime);padding:6px 0 6px 16px;margin:0 0 24px;color:var(--green)}
+.dr{padding:28px 0;border-top:1px solid var(--line)}.dr:first-of-type{border-top:0;padding-top:0}
+.dr h3{font-size:16px;display:flex;justify-content:space-between;gap:12px;margin-bottom:16px}.dr h3 span{font-weight:400;color:var(--mu);font-size:14px}
+textarea.body{font:13px/1.6 var(--mono);min-height:240px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0 0}
+iframe.inv{width:100%;height:360px;border:1px solid var(--bd);border-radius:12px;background:#fff;margin:12px 0}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px;font:12.5px/1.55 var(--mono);overflow:auto;margin:10px 0;color:var(--tx)}
+ul.plain{margin:6px 0 0;padding-left:20px;color:var(--mu)}
+.sub2{font:500 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin:40px 0 12px}
+details summary{cursor:pointer;color:var(--mu);min-height:36px}details{margin:24px 0 0}
+.form{max-width:720px}.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin:0 0 20px}
+.srcs{padding:0;list-style:none;margin:0}.srcs li{padding:14px 0;border-top:1px solid var(--line)}.srcs a{text-underline-offset:4px}.srcs p{margin:2px 0 0;color:var(--mu);font-size:14px}
+.page-end{height:80px}
+
+@media(max-width:900px){.facts,.stats4{grid-template-columns:1fr 1fr}.steps,.trio,.two,.split,.fgrid,.foot .wrap{grid-template-columns:1fr}.rowlink{grid-template-columns:1fr auto}.rowlink .why{grid-column:1/-1;order:3}.lines li{grid-template-columns:100px 1fr auto}.bar .in{gap:16px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{.bar,.strip,.skip{display:none!important}body{background:#fff;color:#000}}
+
+/* v3: value, guidance, motion */
+.hint{margin:22px 0 0;color:var(--mu);font-size:14px}
+.gains{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(32px,6vw,80px)}
+.gain{padding-top:24px;border-top:2px solid var(--ink)}.gain h3{font-size:22px}.gain p{margin:0;color:var(--muw)}
+.tour{display:flex;align-items:center;justify-content:space-between;gap:32px;flex-wrap:wrap;margin:0 0 48px;padding:28px 32px;border:1px solid var(--bd);border-radius:20px;background:linear-gradient(180deg,#151a10,#0f120b)}
+.tour .lab{color:var(--lime)}.tsteps{margin:0;padding-left:20px;color:var(--tx);max-width:62ch}.tsteps li{padding:2px 0}.tsteps b{font-weight:600}
+.next{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:28px 0 0;padding:18px 22px;border:1px solid var(--bd);border-left:3px solid var(--lime);border-radius:12px}
+.next .lab{margin:0 0 4px;color:var(--lime)}.next p{margin:0}.next.calm{border-left-color:var(--bd)}.next.calm .lab{color:var(--mu)}
+.btn,.link,.rq,.rowlink,.snav button,.filt button,.bar nav a,.steps li,.gain,.trio>div,.srcs a{transition:transform .22s cubic-bezier(.2,.7,.2,1),background-color .22s,color .22s,border-color .22s,box-shadow .22s,padding .22s}
+.btn:hover:not(:disabled){transform:translateY(-2px)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn.lime:hover:not(:disabled){box-shadow:0 8px 26px -6px rgba(184,242,14,.45)}
+.cta .link::after,.rowlink .go::after{content:"→";margin-left:8px;display:inline-block;transition:transform .22s}
+.cta .link:hover::after,.rowlink:hover .go::after{transform:translateX(5px)}
+.rq:hover{transform:translateX(4px)}
+.rq:hover .nm{color:var(--lime)}
+.rowlink:hover{padding-left:14px}
+.snav button:hover,.filt button:hover{color:var(--tx)}
+.steps li:hover{border-top-color:var(--ink)}.steps li:hover .n{color:var(--ink)}
+.gain:hover{transform:translateY(-4px)}
+.trio>div:hover h3{border-top-color:var(--lime)}
+.bar nav a:hover{background:var(--bg2)}
+.stat{transition:transform .22s}.stat:hover{transform:translateY(-3px)}
+.lines li{transition:background-color .2s}.lines li:hover{background:var(--bg2)}
+tbody tr{transition:background-color .2s}tbody tr:hover td{background:var(--bg2)}
+input:hover,select:hover,textarea:hover{border-color:#a2acba}
+input:focus,select:focus,textarea:focus{border-color:var(--lime)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes grow{from{width:0}}
+.hero>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.hero>*:nth-child(2){animation-delay:.08s}.hero>*:nth-child(3){animation-delay:.16s}.hero>*:nth-child(4){animation-delay:.24s}.hero>*:nth-child(5){animation-delay:.3s}.hero>*:nth-child(6){animation-delay:.36s}
+.enter>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.enter>*:nth-child(2){animation-delay:.06s}.enter>*:nth-child(3){animation-delay:.12s}.enter>*:nth-child(4){animation-delay:.18s}.enter>*:nth-child(n+5){animation-delay:.24s}
+.lines .t i{animation:grow .9s cubic-bezier(.2,.7,.2,1) .2s both}
+.js .rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media(max-width:900px){.gains{grid-template-columns:1fr}.tour{padding:22px}}
+@media(prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none}.hero>*,.enter>*,.lines .t i{animation:none}.btn:hover:not(:disabled),.rq:hover,.gain:hover,.stat:hover{transform:none}}
+
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add("js")</script>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="in" id="barin"></div></header>
+
+<main id="main" tabindex="-1">
+  <!-- Landing: hero, two sections, footer -->
+  <div id="landing">
+    <section class="hero wrap" aria-labelledby="hero-h">
+      <p class="lab">Lead-to-Cash · a demo for small studios and freelancers</p>
+      <h1 id="hero-h" class="display">Turn every request into a paid invoice.<span class="soft"> Nothing goes out without your approval.</span></h1>
+      <p class="lead">Lead-to-Cash shows you which requests deserve an answer first, writes the reply and the quote, issues the invoice and reminds you to follow up once. You stay in control of every message.</p>
+      <div class="cta">
+        <a class="btn lime" href="#/app/dashboard">Try the demo</a>
+        <a class="link" href="#how" data-scroll="how">See how it works</a>
+      </div>
+      <p class="hint">No sign-up. Runs in your browser on fictional sample data.</p>
+      <dl class="facts">
+        <div><dt>Steps</dt><dd data-fact="steps">6</dd></div>
+        <div><dt>Scoring rules</dt><dd data-fact="rules">9</dd></div>
+        <div><dt>Message templates</dt><dd data-fact="templates">6</dd></div>
+        <div><dt>Network calls</dt><dd>0</dd></div>
+      </dl>
+    </section>
+
+    <section class="paper" id="how" aria-labelledby="how-h">
+      <div class="wrap">
+        <p class="lab rv">01 · What you get</p>
+        <h2 id="how-h" class="h2 rv">Less chasing, fewer mistakes, money in view.</h2>
+        <div class="gains">
+          <div class="gain rv"><h3>Know who to answer first</h3><p>Each request gets a score out of 100 from nine documented rules. The best fits rise to the top of your list.</p></div>
+          <div class="gain rv"><h3>Never send by accident</h3><p>Every message waits for a named person to approve it. Change a word and the approval resets.</p></div>
+          <div class="gain rv"><h3>See where the money is</h3><p>Quoted, accepted, invoiced, paid, overdue: one dashboard, and one follow-up planned per request.</p></div>
+        </div>
+        <p class="lab rv" style="margin-top:96px">How it works</p>
+        <ol class="steps">
+          <li class="rv"><span class="n">1</span><h3>Request</h3><p>A short form: who, what, budget, timeline, who decides.</p></li>
+          <li class="rv"><span class="n">2</span><h3>Score</h3><p>Nine rules add up to a score out of 100 and a priority.</p></li>
+          <li class="rv"><span class="n">3</span><h3>Reply and quote</h3><p>A draft from a template, filled with the request's details. A person reads, edits and approves it.</p></li>
+          <li class="rv"><span class="n">4</span><h3>Invoice</h3><p>Once the quote is accepted, an invoice is issued as text and as a page.</p></li>
+          <li class="rv"><span class="n">5</span><h3>One follow-up</h3><p>Dated, drafted, approved. Never more than one per request.</p></li>
+          <li class="rv"><span class="n">6</span><h3>Dashboard</h3><p>Pipeline, conversion and amounts, from the same records.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="dark" id="safety" aria-labelledby="safe-h">
+      <div class="wrap">
+        <p class="lab rv">02 · Why you can trust it</p>
+        <h2 id="safe-h" class="h2 rv">Nothing leaves without a person.</h2>
+        <div class="trio">
+          <div class="rv"><h3>An approval gate</h3><p>A message can be "sent" only after a named person approved that exact text. Edit it and the approval is gone.</p></div>
+          <div class="rv"><h3>Local only</h3><p>No server, no account, no API key. The page makes no network request, and its security policy forbids it.</p></div>
+          <div class="rv"><h3>A grid with sources</h3><p>The score follows the BANT idea and lead scoring guides from public sources. Weights are ours and are not validated on real sales.</p></div>
+        </div>
+        <div class="cta"><a class="btn lime" href="#/app/dashboard">Try the demo</a><a class="link" href="#/app/scoring">See the scoring rules and sources</a></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <div class="wrap">
+        <div><p class="lab">Lead-to-Cash</p><p class="muted">A Suavity Studio demonstration project.</p></div>
+        <div><p class="lab">Data</p><p class="muted">Sample data - fictional company. Every person, company and amount is invented.</p></div>
+        <div><p class="lab">Privacy</p><p class="muted">Stores nothing, sends nothing. Reload and the demo starts over.</p></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Platform -->
+  <div id="app" hidden>
+    <div class="strip wrap" id="strip">
+      <span class="sample">Sample data - fictional company</span>
+      <span class="grow"></span>
+      <label class="inl">Demo date <input type="date" id="today"></label>
+      <label class="inl">Approver <input type="text" id="approver" maxlength="40" autocomplete="off"></label>
+      <button type="button" class="btn ghost small" id="reset">Reset sample data</button>
+    </div>
+    <div class="wrap" id="view"></div>
+  </div>
+</main>
+<script>
+/* Lead-to-Cash engine. Pure functions, no network, no storage, no timers.
+   Works in the browser (window.L2C) and in Node (require). */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.L2C = factory();
+})(this, function () {
+  "use strict";
+
+  const SAMPLE_LABEL = "Sample data - fictional company";
+  const STUDIO = { name: "Sample Studio Co.", sender: "Alex Sample", currency: "USD" };
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const TIMELINES = ["asap", "2-4w", "1-3m", "flexible", "unknown"];
+  const SOURCES = ["referral", "directory", "website", "unknown"];
+  const DECISION = ["yes", "unsure", "no"];
+  const RUSH_RATE = 0.2;
+  const QUOTE_VALID_DAYS = 14;
+  const INVOICE_TERMS_DAYS = 14;
+  const QUOTE_FOLLOWUP_AFTER_DAYS = 5;
+  const PAYMENT_FOLLOWUP_AFTER_DUE_DAYS = 3;
+
+  /* ---------- catalog (fictional prices, in cents) ---------- */
+  const CATALOG = [
+    { id: "web-refresh", label: "Website refresh", lines: [["Website refresh (design + build)", 180000]] },
+    { id: "landing", label: "Landing page", lines: [["Landing page design and build", 90000]] },
+    { id: "automation", label: "Workflow automation", lines: [["Workflow automation setup", 120000], ["Testing and handover", 30000]] },
+    { id: "dashboard", label: "Reporting dashboard", lines: [["Dashboard build", 100000], ["Data connection and checks", 20000]] },
+    { id: "support", label: "Monthly support", lines: [["Monthly support (1 month)", 40000]] },
+    { id: "other", label: "Other / not sure", lines: [["Discovery session (fixed fee)", 30000]] }
+  ];
+  const catalogItem = (id) => CATALOG.find((c) => c.id === id) || null;
+  const refPriceCents = (id) => {
+    const c = catalogItem(id);
+    if (!c) return 0;
+    return id === "other" ? 100000 : c.lines.reduce((s, l) => s + l[1], 0);
+  };
+
+  /* ---------- helpers ---------- */
+  const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+  const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+  const fmtMoney = (cents) => {
+    const neg = cents < 0; const a = Math.abs(Math.round(cents));
+    const whole = String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg ? "-" : "") + "$" + whole + "." + String(a % 100).padStart(2, "0");
+  };
+  const hashText = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
+  const wordCount = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const err = (code, msg) => { const e = new Error(msg); e.code = code; return e; };
+
+  /* ---------- step 1: the request form ---------- */
+  function validateRequest(r) {
+    const errors = [];
+    if (!r || typeof r !== "object") return { ok: false, errors: [{ field: "request", msg: "Missing request" }] };
+    if (!String(r.name || "").trim()) errors.push({ field: "name", msg: "Name is required" });
+    if (!EMAIL_RE.test(String(r.email || "").trim())) errors.push({ field: "email", msg: "A valid email is required" });
+    if (!catalogItem(r.service)) errors.push({ field: "service", msg: "Choose a service" });
+    if (!String(r.message || "").trim()) errors.push({ field: "message", msg: "Please describe the project" });
+    if (r.budget !== null && r.budget !== undefined && !(typeof r.budget === "number" && isFinite(r.budget) && r.budget >= 0)) errors.push({ field: "budget", msg: "Budget must be a number of 0 or more (or empty)" });
+    if (!TIMELINES.includes(r.timeline)) errors.push({ field: "timeline", msg: "Choose a timeline" });
+    if (!SOURCES.includes(r.source)) errors.push({ field: "source", msg: "Choose a source" });
+    if (!DECISION.includes(r.decisionMaker)) errors.push({ field: "decisionMaker", msg: "Choose yes / unsure / no" });
+    if (!isDate(r.receivedAt)) errors.push({ field: "receivedAt", msg: "Received date must be YYYY-MM-DD" });
+    return { ok: errors.length === 0, errors };
+  }
+
+  /* ---------- step 2: score /100 (9 documented rules) ---------- */
+  const SPAM_WORDS = /\b(crypto|bitcoin|casino|backlinks?|guaranteed (?:rank|traffic)|seo ranking|loan offer|click here|you have won|winner)\b/i;
+  function spamSignals(r) {
+    const s = []; const m = String(r.message || "");
+    if ((m.match(/https?:\/\/|www\./gi) || []).length >= 2) s.push("2 or more links in the message");
+    if (SPAM_WORDS.test(m)) s.push("spam keyword in the message");
+    if (m.length > 40 && m === m.toUpperCase() && /[A-Z]/.test(m)) s.push("message is all capitals");
+    return s;
+  }
+  const RULES = [
+    { id: "email", label: "Valid contact email", max: 10, fn: (r) => EMAIL_RE.test(String(r.email || "").trim()) ? [10, "Email format is valid"] : [0, "Email missing or malformed"] },
+    { id: "budget", label: "Budget vs. our reference price", max: 25, fn: (r) => {
+      if (r.budget === null || r.budget === undefined || r.budget === "") return [5, "No budget stated"];
+      const ref = refPriceCents(r.service) || 100000; const ratio = (r.budget * 100) / ref;
+      const pct = Math.round(ratio * 100) + "% of the reference price";
+      if (ratio >= 1) return [25, "Budget covers the reference price (" + pct + ")"];
+      if (ratio >= 0.7) return [15, "Budget is close (" + pct + ")"];
+      if (ratio >= 0.4) return [6, "Budget is well below (" + pct + ")"];
+      return [0, "Budget is far below (" + pct + ")"];
+    } },
+    { id: "service", label: "Service matches our catalog", max: 15, fn: (r) => r.service && r.service !== "other" && catalogItem(r.service) ? [15, "Matches a catalog service"] : r.service === "other" ? [6, "Needs scoping (other)"] : [0, "No service chosen"] },
+    { id: "timeline", label: "Realistic timeline", max: 10, fn: (r) => ({ "2-4w": [10, "2-4 weeks is a workable window"], "1-3m": [8, "1-3 months is comfortable"], flexible: [8, "Flexible timeline"], asap: [4, "Rush request (surcharge applies)"] })[r.timeline] || [2, "Timeline not stated"] },
+    { id: "scope", label: "Scope clarity (message length)", max: 15, fn: (r) => { const w = wordCount(r.message); return w >= 40 ? [15, w + " words: clear scope"] : w >= 20 ? [10, w + " words: partial scope"] : w >= 8 ? [5, w + " words: thin scope"] : [0, w + " words: no real scope"]; } },
+    { id: "decision", label: "Decision maker", max: 10, fn: (r) => ({ yes: [10, "Requester decides"], unsure: [5, "Unclear who decides"], no: [2, "Requester does not decide"] })[r.decisionMaker] || [0, "Not answered"] },
+    { id: "source", label: "Lead source", max: 5, fn: (r) => ({ referral: [5, "Referral"], directory: [3, "Directory listing"], website: [3, "Our website"] })[r.source] || [1, "Unknown source"] },
+    { id: "company", label: "Company named", max: 5, fn: (r) => String(r.company || "").trim() ? [5, "Company provided"] : [0, "No company"] },
+    { id: "spam", label: "No spam signals", max: 5, fn: (r) => { const s = spamSignals(r); return s.length ? [0, s.join("; ")] : [5, "No spam signal found"]; } }
+  ];
+  /* Public guides the grid is inspired by (text of each page read on 2026-12-09; see SOURCES.md). Weights and thresholds are ours. */
+  const SCORING_SOURCES = [
+    { id: "S1", name: "Salesforce: What is BANT lead generation?", url: "https://www.salesforce.com/blog/what-is-bant-lead-generation/", supports: "BANT: budget, authority, need, timeline" },
+    { id: "S2", name: "HubSpot: Lead scoring explained", url: "https://blog.hubspot.com/marketing/lead-scoring-instructions", supports: "points per lead, explicit fit criteria, negative scoring and spam detection, adjust the model regularly" },
+    { id: "S3", name: "Zendesk: Best lead scoring models (7 factors)", url: "https://www.zendesk.com/blog/best-lead-scoring-models-7-factors", supports: "explicit vs implicit scoring, negative scoring, thresholds and penalties from past leads, regular refinement" }
+  ];
+  const RULE_BASIS = { email: ["Fit data", ["S2", "S3"]], budget: ["BANT: Budget", ["S1"]], service: ["BANT: Need", ["S1"]], timeline: ["BANT: Timeline", ["S1"]], scope: ["BANT: Need", ["S1"]], decision: ["BANT: Authority", ["S1"]], source: ["Fit data", ["S2", "S3"]], company: ["Fit data", ["S2", "S3"]], spam: ["Negative scoring", ["S2", "S3"]] };
+  RULES.forEach((r) => { r.basis = RULE_BASIS[r.id][0]; r.sources = RULE_BASIS[r.id][1]; });
+  const TIERS = [
+    { id: "hot", min: 75, action: "quote", label: "Hot: draft a quote" },
+    { id: "warm", min: 50, action: "quote", label: "Warm: draft a quote" },
+    { id: "cool", min: 30, action: "clarify", label: "Cool: ask clarifying questions" },
+    { id: "low", min: 0, action: "decline", label: "Low: polite decline" }
+  ];
+  function scoreRequest(r) {
+    const breakdown = RULES.map((rule) => { const [points, why] = rule.fn(r); return { id: rule.id, label: rule.label, max: rule.max, points, why }; });
+    const total = breakdown.reduce((s, b) => s + b.points, 0);
+    const spam = spamSignals(r);
+    if (spam.length) return { total, breakdown, tier: "review", action: "none", label: "Needs human review (spam signals): no draft", spam };
+    const t = TIERS.find((x) => total >= x.min);
+    return { total, breakdown, tier: t.id, action: t.action, label: t.label, spam: [] };
+  }
+
+  /* ---------- optional agent module: rules mode by default ---------- */
+  const DEFAULT_AGENT_CONFIG = () => ({ mode: "rules", llm: { enabled: false, provider: null, model: null, apiKey: null } });
+  const SERVICE_WORDS = [["automation", /automat|workflow|zap|n8n|integrat/i], ["dashboard", /dashboard|report|kpi|metric/i], ["landing", /landing/i], ["web-refresh", /website|web site|\bsite\b|redesign/i], ["support", /maintenance|support|retainer/i]];
+  function agentAssist(r) {
+    const m = String(r.message || ""); const detected = {};
+    const sw = SERVICE_WORDS.find(([, re]) => re.test(m)); detected.service = sw ? sw[0] : null;
+    const bm = m.match(/\$\s?([\d,]+(?:\.\d+)?)\s?(k)?/i);
+    detected.budgetInText = bm ? Math.round(parseFloat(bm[1].replace(/,/g, "")) * (bm[2] ? 1000 : 1)) : null;
+    detected.urgent = /\b(asap|urgent|this week|right away)\b/i.test(m);
+    const questions = []; const notes = [];
+    if ((r.budget === null || r.budget === undefined) && detected.budgetInText === null) questions.push("What budget range do you have in mind?");
+    if (r.budget === null && detected.budgetInText !== null) notes.push("A budget of $" + detected.budgetInText + " appears in the text but not in the form field.");
+    if (r.timeline === "unknown") questions.push("When would you like the project to start and finish?");
+    if (wordCount(m) < 20) questions.push("Can you describe the current situation and the result you want?");
+    if (r.decisionMaker !== "yes") questions.push("Who approves the project and the budget on your side?");
+    if (detected.service && r.service !== detected.service && r.service !== "other") notes.push("The text suggests '" + detected.service + "' but the form says '" + r.service + "'.");
+    if (detected.urgent && r.timeline !== "asap") notes.push("The text sounds urgent but the timeline field is not 'asap'.");
+    const first = (m.trim().split(/(?<=[.!?])\s/)[0] || "").slice(0, 140);
+    const sc = scoreRequest(r);
+    return { mode: "rules", usedModel: false, summary: first, detected, questions, notes, suggestedAction: sc.action, suggestion: "Suggestion only: a person decides." };
+  }
+  function runAgent(config, r) {
+    const cfg = config || DEFAULT_AGENT_CONFIG(); const out = agentAssist(r); out.warnings = [];
+    if (cfg.mode === "llm" || (cfg.llm && cfg.llm.enabled)) {
+      if (!cfg.llm || !cfg.llm.enabled || !cfg.llm.apiKey || !cfg.llm.model) out.warnings.push("Model mode requested but not enabled or no key: using rules mode.");
+      else out.warnings.push("Model calls are not implemented in v1: using rules mode.");
+    }
+    return out; // never calls a model in v1
+  }
+  function estimateLlmCost(o) {
+    ["requestsPerMonth", "tokensInPerRequest", "tokensOutPerRequest", "priceInPerMTok", "priceOutPerMTok"].forEach((k) => { if (!o || typeof o[k] !== "number" || !(o[k] >= 0)) throw err("BAD_INPUT", "estimateLlmCost needs a number for " + k + " (take prices from the provider's current price page)"); });
+    const usd = (o.requestsPerMonth * o.tokensInPerRequest * o.priceInPerMTok + o.requestsPerMonth * o.tokensOutPerRequest * o.priceOutPerMTok) / 1e6;
+    return { usdPerMonth: Math.round(usd * 100) / 100 };
+  }
+
+  /* ---------- step 3: templates, quote, drafts, human approval ---------- */
+  const SIGN = "Best,\n{{sender_name}}\n{{studio_name}}\n\n[{{sample_label}}]";
+  const TEMPLATES = [
+    { id: "quote", subject: "Your project request - quote {{quote_number}}", body: "Hi {{first_name}},\n\nThanks for getting in touch about {{service_label}}. Here is a proposed quote ({{quote_number}}):\n\n{{quote_lines}}\n\nTotal: {{total}} (valid until {{valid_until}})\n{{timeline_note}}\n\nIf this looks right, reply to this email and I will send the invoice and a start date.\n\n" + SIGN },
+    { id: "clarify", subject: "A few questions about your project", body: "Hi {{first_name}},\n\nThanks for your request about {{service_label}}. Before I can quote, I need a bit more detail:\n\n{{questions}}\n\nA short reply is enough.\n\n" + SIGN },
+    { id: "decline", subject: "Your project request", body: "Hi {{first_name}},\n\nThanks for thinking of us for {{service_label}}. After reading your request, it is not a good fit for us right now, so I will not send a quote. I wish you the best with the project.\n\n" + SIGN },
+    { id: "invoice", subject: "Invoice {{invoice_number}} - due {{due_date}}", body: "Hi {{first_name}},\n\nThank you for confirming. Invoice {{invoice_number}} for {{total}} is ready, due {{due_date}}.\n\n{{quote_lines}}\n\nPayment details are listed on the invoice.\n\n" + SIGN },
+    { id: "followup-quote", subject: "Checking in on quote {{quote_number}}", body: "Hi {{first_name}},\n\nJust checking in on quote {{quote_number}} ({{total}}, valid until {{valid_until}}). If you have questions or want changes, tell me and I will update it. This is my only reminder.\n\n" + SIGN },
+    { id: "followup-payment", subject: "Reminder: invoice {{invoice_number}}", body: "Hi {{first_name}},\n\nA friendly reminder that invoice {{invoice_number}} ({{total}}) was due on {{due_date}}. If it is already paid, please ignore this note. This is my only reminder.\n\n" + SIGN }
+  ];
+  const templateVars = (t) => Array.from(new Set(((t.subject + t.body).match(/\{\{\s*[a-z_]+\s*\}\}/g) || []).map((x) => x.replace(/[{}\s]/g, ""))));
+  function render(text, vars) {
+    const missing = [];
+    const out = String(text).replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (all, k) => {
+      if (vars && vars[k] !== undefined && vars[k] !== null && String(vars[k]) !== "") return String(vars[k]);
+      if (!missing.includes(k)) missing.push(k); return all;
+    });
+    return { text: out, missing };
+  }
+
+  function buildQuote(r, opts) {
+    opts = opts || {}; const c = catalogItem(r.service); if (!c) throw err("BAD_SERVICE", "Unknown service");
+    const lines = c.lines.map(([desc, unit]) => ({ desc, qty: 1, unitCents: unit, totalCents: unit }));
+    const subtotal = lines.reduce((s, l) => s + l.totalCents, 0);
+    const rush = r.timeline === "asap" ? Math.round(subtotal * RUSH_RATE) : 0;
+    if (rush) lines.push({ desc: "Rush surcharge (20%)", qty: 1, unitCents: rush, totalCents: rush });
+    const taxRate = opts.taxRate || 0; const tax = Math.round((subtotal + rush) * taxRate);
+    const created = opts.date || r.receivedAt;
+    return { number: "Q-" + String(r.id || "000").replace(/\D/g, ""), lines, subtotalCents: subtotal + rush, taxCents: tax, totalCents: subtotal + rush + tax, createdAt: created, validUntil: addDays(created, QUOTE_VALID_DAYS), sentAt: null };
+  }
+  const linesText = (lines) => lines.map((l) => "- " + l.desc + ": " + fmtMoney(l.totalCents)).join("\n");
+
+  function varsFor(rec, kind) {
+    const r = rec.request; const v = { first_name: String(r.name).trim().split(/\s+/)[0], service_label: catalogItem(r.service).label, studio_name: STUDIO.name, sender_name: STUDIO.sender, sample_label: SAMPLE_LABEL };
+    if (rec.quote) { v.quote_number = rec.quote.number; v.quote_lines = linesText(rec.quote.lines); v.total = fmtMoney(rec.quote.totalCents); v.valid_until = rec.quote.validUntil; v.timeline_note = r.timeline === "asap" ? "Rush timeline noted: a 20% rush surcharge is included." : "Start date to be agreed."; }
+    if (kind === "clarify") v.questions = agentAssist(r).questions.map((q) => "- " + q).join("\n") || "- Could you share more detail about the project?";
+    if (rec.invoice && (kind === "invoice" || kind === "followup-payment")) { v.invoice_number = rec.invoice.number; v.due_date = rec.invoice.dueDate; v.total = fmtMoney(rec.invoice.totalCents); v.quote_lines = linesText(rec.invoice.lines); }
+    return v;
+  }
+  const draftHash = (d) => hashText(d.to + "\n" + d.subject + "\n" + d.body);
+  function makeDraft(rec, kind, date) {
+    const t = TEMPLATES.find((x) => x.id === kind); if (!t) throw err("BAD_TEMPLATE", "Unknown template " + kind);
+    const v = varsFor(rec, kind); const s = render(t.subject, v), b = render(t.body, v);
+    const missing = s.missing.concat(b.missing.filter((m) => !s.missing.includes(m)));
+    if (missing.length) throw err("MISSING_VARIABLES", "Missing template variables: " + missing.join(", "));
+    const d = { id: "D-" + rec.request.id + "-" + kind, kind, to: rec.request.email, subject: s.text, body: b.text, createdAt: date, status: "draft", approval: null, sentAt: null };
+    if (rec.drafts.some((x) => x.id === d.id)) throw err("DUPLICATE_DRAFT", "A " + kind + " draft already exists for this request");
+    rec.drafts.push(d); rec.log.push({ date, event: "Draft created: " + kind }); return d;
+  }
+  const findDraft = (rec, id) => { const d = rec.drafts.find((x) => x.id === id); if (!d) throw err("NO_DRAFT", "Draft not found: " + id); return d; };
+  function editDraft(rec, id, patch) {
+    const d = findDraft(rec, id); if (d.sentAt) throw err("ALREADY_SENT", "A sent draft cannot be edited");
+    if (typeof patch.subject === "string") d.subject = patch.subject; if (typeof patch.body === "string") d.body = patch.body;
+    d.approval = null; d.status = "draft"; return d; // any edit removes the approval
+  }
+  function approveDraft(rec, id, approver, date) {
+    const d = findDraft(rec, id); if (!String(approver || "").trim()) throw err("NO_APPROVER", "A named human approver is required");
+    if (!isDate(date)) throw err("BAD_DATE", "Approval date required");
+    const missing = render(d.subject + "\n" + d.body, {}).missing; if (missing.length) throw err("MISSING_VARIABLES", "Draft still has placeholders: " + missing.join(", "));
+    d.approval = { by: String(approver).trim(), date, hash: draftHash(d) }; d.status = "approved"; rec.log.push({ date, event: "Approved by " + d.approval.by + ": " + d.kind }); return d;
+  }
+  /* The only "send" in the product: simulated, and blocked unless a human approved this exact text. */
+  function sendDraft(rec, id, date, outbox) {
+    const d = findDraft(rec, id);
+    if (d.sentAt) throw err("ALREADY_SENT", "Already sent (simulated)");
+    if (!d.approval || d.status !== "approved" || d.approval.hash !== draftHash(d)) throw err("NOT_APPROVED", "Blocked: this draft has no valid human approval");
+    d.sentAt = date; d.status = "sent (simulated)";
+    if (d.kind === "quote" && rec.quote) rec.quote.sentAt = date;
+    if (d.kind === "invoice" && rec.invoice) rec.invoice.sentAt = date;
+    if (d.kind === "followup-quote" || d.kind === "followup-payment") rec.followUp.sentAt = date;
+    if (outbox) outbox.push({ draftId: d.id, to: d.to, subject: d.subject, date, simulated: true });
+    rec.log.push({ date, event: "Sent (simulated, nothing left this page): " + d.kind }); return d;
+  }
+
+  /* ---------- records and pipeline steps ---------- */
+  function newRecord(request) {
+    const v = validateRequest(request); if (!v.ok) throw err("INVALID_REQUEST", v.errors.map((e) => e.msg).join("; "));
+    const r = JSON.parse(JSON.stringify(request)); if (typeof r.budget === "undefined") r.budget = null;
+    const score = scoreRequest(r);
+    return { request: r, score, quote: null, accepted: null, lost: null, invoice: null, paid: null, followUp: null, drafts: [], log: [{ date: r.receivedAt, event: "Request received, score " + score.total + "/100 (" + score.tier + ")" }] };
+  }
+  function draftFirstReply(rec, date) {
+    const a = rec.score.action; if (a === "none") throw err("NEEDS_REVIEW", "Flagged for human review: no draft is produced");
+    if (a === "quote") { if (!rec.quote) rec.quote = buildQuote(rec.request, { date }); return makeDraft(rec, "quote", date); }
+    return makeDraft(rec, a, date);
+  }
+  function acceptQuote(rec, date) { if (!rec.quote || !rec.quote.sentAt) throw err("QUOTE_NOT_SENT", "The quote must be sent (approved) first"); rec.accepted = date; rec.log.push({ date, event: "Client accepted the quote (simulated reply)" }); }
+  function loseRequest(rec, date) { if (!rec.quote || !rec.quote.sentAt) throw err("QUOTE_NOT_SENT", "Nothing to decline yet"); rec.lost = date; rec.log.push({ date, event: "Client declined (simulated reply)" }); }
+  function issueInvoice(rec, date, seq) {
+    if (!rec.accepted) throw err("NOT_ACCEPTED", "Invoice only after the client accepted the quote");
+    if (rec.invoice) throw err("ALREADY_INVOICED", "Invoice already issued");
+    const q = rec.quote;
+    rec.invoice = { number: "INV-" + date.slice(0, 4) + "-" + String(seq).padStart(4, "0"), issueDate: date, dueDate: addDays(date, INVOICE_TERMS_DAYS), quoteNumber: q.number, lines: q.lines.map((l) => Object.assign({}, l)), subtotalCents: q.subtotalCents, taxCents: q.taxCents, totalCents: q.totalCents, sentAt: null };
+    rec.log.push({ date, event: "Invoice " + rec.invoice.number + " issued" }); return rec.invoice;
+  }
+  function markPaid(rec, date) { if (!rec.invoice) throw err("NO_INVOICE", "No invoice"); rec.paid = date; rec.log.push({ date, event: "Payment received (simulated)" }); }
+
+  function invoiceText(rec) {
+    const i = rec.invoice, r = rec.request;
+    const rows = i.lines.map((l) => "  " + l.desc.padEnd(40) + fmtMoney(l.totalCents).padStart(12)).join("\n");
+    return ["INVOICE " + i.number, "[" + SAMPLE_LABEL + "]", "", "From: " + STUDIO.name, "To:   " + r.name + (r.company ? ", " + r.company : "") + " <" + r.email + ">", "Issued: " + i.issueDate + "    Due: " + i.dueDate + " (net " + INVOICE_TERMS_DAYS + " days)", "Reference: quote " + i.quoteNumber, "", rows, "  " + "-".repeat(52), "  " + "Subtotal".padEnd(40) + fmtMoney(i.subtotalCents).padStart(12), "  " + "Tax".padEnd(40) + fmtMoney(i.taxCents).padStart(12), "  " + "TOTAL DUE".padEnd(40) + fmtMoney(i.totalCents).padStart(12), "", "Payment details: none in this demo (sample document, not a real invoice)."].join("\n");
+  }
+  function invoiceHtml(rec) {
+    const i = rec.invoice, r = rec.request;
+    const rows = i.lines.map((l) => "<tr><td>" + esc(l.desc) + "</td><td class=n>" + esc(fmtMoney(l.totalCents)) + "</td></tr>").join("");
+    return "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><title>Invoice " + esc(i.number) + "</title><style>body{font:14px/1.5 system-ui,Segoe UI,sans-serif;color:#16202a;margin:24px}h1{font-size:22px;margin:0}.tag{display:inline-block;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;padding:3px 8px;border-radius:6px;font-weight:600;font-size:12px;margin:8px 0}table{border-collapse:collapse;width:100%;margin:14px 0}td,th{border-bottom:1px solid #dde3e9;padding:6px 4px;text-align:left}.n{text-align:right}.tot td{font-weight:700;border-bottom:0}small{color:#5b6773}</style></head><body><h1>Invoice " + esc(i.number) + "</h1><div class=tag>" + esc(SAMPLE_LABEL) + "</div><p><b>From</b> " + esc(STUDIO.name) + "<br><b>To</b> " + esc(r.name) + (r.company ? ", " + esc(r.company) : "") + " &lt;" + esc(r.email) + "&gt;<br><b>Issued</b> " + esc(i.issueDate) + " &nbsp; <b>Due</b> " + esc(i.dueDate) + " (net " + INVOICE_TERMS_DAYS + " days)<br><b>Reference</b> quote " + esc(i.quoteNumber) + "</p><table><tr><th>Description</th><th class=n>Amount</th></tr>" + rows + "<tr><td>Subtotal</td><td class=n>" + esc(fmtMoney(i.subtotalCents)) + "</td></tr><tr><td>Tax</td><td class=n>" + esc(fmtMoney(i.taxCents)) + "</td></tr><tr class=tot><td>Total due</td><td class=n>" + esc(fmtMoney(i.totalCents)) + "</td></tr></table><small>Payment details: none in this demo. Sample document, not a real invoice.</small></body></html>";
+  }
+
+  /* ---------- step 5: one follow-up per request, dated ---------- */
+  function planFollowUp(rec, today) {
+    if (rec.paid || rec.lost) return { state: "none", reason: rec.paid ? "Paid" : "Declined" };
+    if (rec.followUp) return { state: rec.followUp.sentAt ? "sent" : "drafted", kind: rec.followUp.kind, dueDate: rec.followUp.dueDate, reason: "Limit reached: one follow-up per request" };
+    let kind = null, due = null;
+    if (rec.invoice && rec.invoice.sentAt) { kind = "followup-payment"; due = addDays(rec.invoice.dueDate, PAYMENT_FOLLOWUP_AFTER_DUE_DAYS); }
+    else if (rec.quote && rec.quote.sentAt && !rec.accepted) { kind = "followup-quote"; due = addDays(rec.quote.sentAt, QUOTE_FOLLOWUP_AFTER_DAYS); }
+    if (!kind) return { state: "none", reason: "Nothing waiting for a reply or a payment" };
+    return { state: today >= due ? "due" : "not-due", kind, dueDate: due, reason: today >= due ? "Due since " + due : "Due on " + due };
+  }
+  function draftFollowUp(rec, today) {
+    if (rec.followUp) throw err("ALREADY_FOLLOWED_UP", "This request already has its one follow-up");
+    const p = planFollowUp(rec, today); if (p.state !== "due") throw err("NOT_DUE", "No follow-up is due (" + p.reason + ")");
+    rec.followUp = { kind: p.kind, dueDate: p.dueDate, draftId: "D-" + rec.request.id + "-" + p.kind, sentAt: null };
+    return makeDraft(rec, p.kind, today);
+  }
+
+  /* ---------- step 6: dashboard ---------- */
+  function stageOf(rec) {
+    if (rec.paid) return "paid"; if (rec.invoice) return "invoiced"; if (rec.accepted) return "accepted"; if (rec.lost) return "declined";
+    if (rec.quote && rec.quote.sentAt) return "quote sent";
+    const d = rec.drafts.find((x) => x.kind !== "followup-quote" && x.kind !== "followup-payment" && x.kind !== "invoice");
+    if (d) return d.sentAt ? "closed (" + d.kind + " sent)" : d.status === "approved" ? "reply approved" : "reply drafted";
+    return rec.score.tier === "review" ? "needs review" : "scored";
+  }
+  function dashboard(records, today) {
+    const n = records.length; const sum = (f) => records.reduce((s, r) => s + f(r), 0);
+    const qualified = records.filter((r) => r.score.tier !== "review" && r.score.total >= 50);
+    const quoted = records.filter((r) => r.quote && r.quote.sentAt), accepted = records.filter((r) => r.accepted), paid = records.filter((r) => r.paid), invoiced = records.filter((r) => r.invoice);
+    const rate = (a, b) => (b === 0 ? null : a / b);
+    const overdue = invoiced.filter((r) => !r.paid && r.invoice.dueDate < today);
+    const paidList = records.filter((r) => r.paid && r.invoice);
+    const avgDaysToPay = paidList.length ? Math.round((paidList.reduce((s, r) => s + daysBetween(r.invoice.issueDate, r.paid), 0) / paidList.length) * 10) / 10 : null;
+    const soonEnd = addDays(today, 7), soon = invoiced.filter((r) => !r.paid && r.invoice.dueDate >= today && r.invoice.dueDate <= soonEnd);
+    const pack = (list) => ({ count: list.length, cents: list.reduce((s, r) => s + r.invoice.totalCents, 0), clients: list.map((r) => r.request.name) });
+    const stages = {}; records.forEach((r) => { const s = stageOf(r); stages[s] = (stages[s] || 0) + 1; });
+    const tiers = { hot: 0, warm: 0, cool: 0, low: 0, review: 0 }; records.forEach((r) => tiers[r.score.tier]++);
+    return {
+      requests: n, avgScore: n ? Math.round((sum((r) => r.score.total) / n) * 10) / 10 : null, tiers, stages,
+      funnel: { received: n, qualified: qualified.length, quoted: quoted.length, accepted: accepted.length, paid: paid.length },
+      rates: { qualified: rate(qualified.length, n), quoted: rate(quoted.length, qualified.length), accepted: rate(accepted.length, quoted.length), paid: rate(paid.length, accepted.length), overall: rate(paid.length, n) },
+      amounts: { quotedCents: sum((r) => (r.quote && r.quote.sentAt ? r.quote.totalCents : 0)), acceptedCents: sum((r) => (r.accepted ? r.quote.totalCents : 0)), invoicedCents: sum((r) => (r.invoice ? r.invoice.totalCents : 0)), paidCents: sum((r) => (r.paid ? r.invoice.totalCents : 0)), outstandingCents: sum((r) => (r.invoice && !r.paid ? r.invoice.totalCents : 0)), overdueCents: overdue.reduce((s, r) => s + r.invoice.totalCents, 0) },
+      overdueInvoices: overdue.length, avgDaysToPay, paidInvoices: paidList.length, overdue: pack(overdue), dueSoon: pack(soon),
+      followUpsDue: records.filter((r) => planFollowUp(r, today).state === "due").length,
+      followUpsSent: records.filter((r) => r.followUp && r.followUp.sentAt).length,
+      draftsAwaitingApproval: sum((r) => r.drafts.filter((d) => d.status === "draft").length),
+      approvedNotSent: sum((r) => r.drafts.filter((d) => d.status === "approved").length)
+    };
+  }
+
+  return { SAMPLE_LABEL, STUDIO, CATALOG, RULES, SCORING_SOURCES, TIERS, TEMPLATES, TIMELINES, SOURCES, DECISION, templateVars, validateRequest, scoreRequest, spamSignals, agentAssist, runAgent, estimateLlmCost, DEFAULT_AGENT_CONFIG, render, buildQuote, makeDraft, editDraft, approveDraft, sendDraft, newRecord, draftFirstReply, acceptQuote, loseRequest, issueInvoice, markPaid, invoiceText, invoiceHtml, planFollowUp, draftFollowUp, stageOf, dashboard, fmtMoney, addDays, daysBetween, isDate, catalogItem, hashText, draftHash, esc };
+});
+
+</script>
+<script>
+/* Sample data - fictional company. Every person, company and email below is invented (example.com addresses).
+   build(L2C) replays the demo through the real engine functions, so the gate (approve before send) is exercised too. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.L2C_SAMPLE = factory();
+})(this, function () {
+  "use strict";
+  const TODAY = "2026-03-16";
+  const R = (id, name, company, service, budget, timeline, source, decisionMaker, receivedAt, message) =>
+    ({ id, name, email: name.toLowerCase().replace(/[^a-z]+/g, ".") + "@example.com", company, service, budget, timeline, source, decisionMaker, receivedAt, message });
+  const REQUESTS = [
+    R("R-001", "Ava Lindqvist", "Brightfield Bakery (sample)", "automation", 1800, "2-4w", "referral", "yes", "2026-02-18", "We take orders by email, a web form and phone, and someone retypes them into a spreadsheet every morning. We would like new orders to land in one sheet automatically, with a confirmation email to the customer and a daily summary for the kitchen. About forty orders a day, three people involved."),
+    R("R-002", "Noah Brandt", "Tideline Rentals (sample)", "dashboard", 1300, "1-3m", "directory", "yes", "2026-02-20", "We export bookings from our reservation tool every week and build a report by hand. We want one dashboard with occupancy, revenue per property and cancellations. The data comes from two CSV files and the owner reviews the numbers each Monday."),
+    R("R-003", "Priya Nair", "Cedar Loop (sample)", "landing", 500, "2-4w", "website", "unsure", "2026-02-28", "Need a landing page for a new workshop series with a signup form."),
+    R("R-004", "Mateo Ruiz", "Alder & Co (sample)", "web-refresh", 1000, "flexible", "website", "unsure", "2026-02-24", "Our site looks dated and is slow on phones. We would like a cleaner design, faster pages and a clearer way to book a call. Budget is tight this quarter."),
+    R("R-005", "Hana Kobayashi", "Northgate Print (sample)", "automation", 1600, "asap", "referral", "yes", "2026-03-10", "Quote requests arrive by email and we answer too slowly. We want them logged in one place, scored by how likely they are to close, and a reply drafted for us to review before it goes out. We need this running as soon as possible because a large trade show starts soon."),
+    R("R-006", "Liam O'Connor", "Fernhill Studio (sample)", "dashboard", 900, "1-3m", "directory", "yes", "2026-02-01", "We want a simple monthly reporting dashboard for our subscriptions: new customers, cancellations and revenue by plan. Data lives in a spreadsheet that two people update. Read-only access for the team is enough."),
+    R("R-007", "Sofia Marin", "", "other", null, "unknown", "unknown", "no", "2026-03-09", "Need help with my online thing."),
+    R("R-008", "Jonas Weber", "", "other", 50, "asap", "unknown", "no", "2026-03-06", "Need cheap site"),
+    R("R-009", "Chris Vale", "Rankboost Now (sample)", "other", null, "unknown", "unknown", "unsure", "2026-03-13", "GUARANTEED RANK on page one! Buy cheap backlinks and crypto offers here http://example.invalid/a and http://example.invalid/b"),
+    R("R-010", "Elena Costa", "Marlow Books (sample)", "web-refresh", 2000, "1-3m", "referral", "yes", "2026-03-16", "Our bookshop site needs a refresh: a clearer catalog, a events page and a newsletter signup that actually works. We have the photos and texts ready and want to start next month. I make the final call on the budget."),
+    R("R-011", "Omar Haddad", "Quillstone Tutors (sample)", "landing", 1000, "2-4w", "referral", "yes", "2026-02-27", "We are launching an online course and need one landing page with pricing, a short FAQ and a signup form that sends data to our mailing list. Texts and logo are ready. I decide on the budget and the timing."),
+    R("R-012", "Grace Okafor", "Loomhouse (sample)", "support", 400, "1-3m", "directory", "yes", "2026-02-25", "We need ongoing monthly support for our small website: updates, backups and a few small changes each month. One contact person on our side.")
+  ];
+
+  function build(L) {
+    const outbox = []; const recs = REQUESTS.map((r) => L.newRecord(r)); const by = (id) => recs.find((x) => x.request.id === id);
+    const REVIEWER = "Alex Sample (reviewer)";
+    const sendDraft = (rec, d, date) => { L.approveDraft(rec, d.id, REVIEWER, date); L.sendDraft(rec, d.id, date, outbox); };
+    const firstReply = (id, date) => { const rec = by(id), d = L.draftFirstReply(rec, date); sendDraft(rec, d, date); return rec; };
+    const invoice = (id, date, seq) => { const rec = by(id); L.issueInvoice(rec, date, seq); sendDraft(rec, L.makeDraft(rec, "invoice", date), date); return rec; };
+    // invoices numbered in date order
+    firstReply("R-006", "2026-02-03"); L.acceptQuote(by("R-006"), "2026-02-10"); invoice("R-006", "2026-02-12", 1);
+    firstReply("R-001", "2026-02-20"); L.acceptQuote(by("R-001"), "2026-02-24"); invoice("R-001", "2026-02-25", 2); L.markPaid(by("R-001"), "2026-03-06");
+    firstReply("R-002", "2026-02-23"); L.acceptQuote(by("R-002"), "2026-02-27"); invoice("R-002", "2026-03-02", 3);
+    firstReply("R-011", "2026-02-28"); L.acceptQuote(by("R-011"), "2026-03-04"); invoice("R-011", "2026-03-05", 4);
+    firstReply("R-003", "2026-03-03");
+    firstReply("R-004", "2026-02-26"); { const rec = by("R-004"); sendDraft(rec, L.draftFollowUp(rec, "2026-03-03"), "2026-03-03"); }
+    firstReply("R-005", "2026-03-12");
+    firstReply("R-012", "2026-03-01"); L.loseRequest(by("R-012"), "2026-03-05");
+    L.draftFirstReply(by("R-007"), "2026-03-10"); // drafted, not approved
+    firstReply("R-008", "2026-03-09");
+    return { records: recs, outbox, nextInvoiceSeq: 5, today: TODAY, reviewer: REVIEWER };
+  }
+  return { TODAY, REQUESTS, build };
+});
+
+</script>
+<script>
+/* UI for Lead-to-Cash: a landing page, then a hash-routed platform. All state lives in memory; nothing is stored or sent. */
+(function () {
+  "use strict";
+  const L = window.L2C, SAMPLE = window.L2C_SAMPLE, $ = (id) => document.getElementById(id), esc = L.esc, money = L.fmtMoney;
+  let S = null, notice = null, filter = "all", step = null, lastSel = null, first = true;
+  const pct = (x) => (x === null ? "n/a" : Math.round(x * 100) + "%");
+  const mh = (c) => { const s = money(c); return '<span class="cur">' + s.charAt(0) + "</span>" + s.slice(1); };
+  const rec = (id) => S.records.find((r) => r.request.id === id);
+  const today = () => $("today").value || S.today;
+  const approver = () => $("approver").value;
+  const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
+  const NAV = [["dashboard", "Dashboard"], ["requests", "Requests"], ["outbox", "Outbox"], ["scoring", "Scoring"]];
+  const LOGO = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 2l2.2 6.3L20.5 6 16 11l4.5 5-6.3-2.3L12 22l-2.2-8.3L3.5 16 8 11 3.5 6l6.3 2.3z" fill="currentColor"/></svg>';
+
+  function load() { S = SAMPLE.build(L); notice = null; filter = "all"; step = null; $("today").value = S.today; $("approver").value = S.reviewer; route(); }
+  function run(fn) { try { fn(); notice = null; } catch (e) { notice = { bad: true, text: e.message }; } route(true); }
+
+  function attention(r) {
+    const t = today(), st = L.stageOf(r), fu = L.planFollowUp(r, t);
+    if (st === "needs review") return "Flagged for human review";
+    if (st === "scored") return "New request: create a draft reply";
+    const un = r.drafts.find((d) => !d.sentAt); if (un) return un.status === "approved" ? "Approved draft ready to send" : "Draft waiting for approval";
+    if (fu.state === "due") return "Follow-up due since " + fu.dueDate;
+    if (r.accepted && !r.invoice) return "Accepted: issue the invoice";
+    return null;
+  }
+  const amountOf = (r) => (r.invoice ? r.invoice.totalCents : r.quote ? r.quote.totalCents : null);
+  const autoStep = (r) => { const fu = L.planFollowUp(r, today()); if (fu.state === "due") return "follow"; if (r.invoice || r.accepted) return "invoice"; return "reply"; };
+
+  /* ---------- top bar ---------- */
+  function bar(view) {
+    const inApp = !!view;
+    $("barin").innerHTML = '<a class="brand" href="#/">' + LOGO + "<span>Lead-to-Cash</span></a>" + (inApp
+      ? '<nav aria-label="Platform">' + NAV.map(([id, l]) => '<a href="#/app/' + id + '"' + (view === id ? ' aria-current="page"' : "") + ">" + l + "</a>").join("") + '</nav><a class="btn ghost small" href="#/app/new">New request</a>'
+      : '<nav aria-label="Page"><a href="#how" data-scroll="how">How it works</a><a href="#safety" data-scroll="safety">Safe by design</a><a href="#/app/scoring">Scoring sources</a></nav><a class="btn lime small" href="#/app/dashboard">Try the demo</a>');
+  }
+
+  /* ---------- views ---------- */
+  function vDashboard() {
+    const d = L.dashboard(S.records, today()), a = d.amounts, f = d.funnel, st = d.stages;
+    const cnt = (k) => st[k] || 0, closed = Object.keys(st).filter((k) => k.indexOf("closed") === 0).reduce((s, k) => s + st[k], 0);
+    const stat = (lab, val, sub, late) => '<div class="stat"><p class="lab">' + lab + '</p><p class="num">' + val + '</p><p class="sub' + (late ? " late" : "") + '">' + sub + "</p></div>";
+    const pipe = [["New, scored", cnt("scored")], ["Reply drafted", cnt("reply drafted") + cnt("reply approved")], ["Quote sent", cnt("quote sent")], ["Accepted", cnt("accepted")], ["Invoiced", cnt("invoiced")], ["Paid", cnt("paid")], ["Declined", cnt("declined")], ["Closed", closed], ["Needs review", cnt("needs review")]];
+    const pmax = Math.max(1, ...pipe.map((x) => x[1]));
+    const line = (l, n, w, extra) => '<li><span>' + l + '</span><span class="t" aria-hidden="true"><i style="display:block;width:' + w + '%"></i></span><span class="c">' + n + (extra ? "<small>" + extra + "</small>" : "") + "</span></li>";
+    const conv = [["Received", f.received, ""], ["Qualified", f.qualified, pct(d.rates.qualified)], ["Quoted", f.quoted, pct(d.rates.quoted)], ["Accepted", f.accepted, pct(d.rates.accepted)], ["Paid", f.paid, pct(d.rates.paid)]];
+    const att = S.records.map((r) => [r, attention(r)]).filter((x) => x[1]);
+    return '<header class="ph"><h1 tabindex="-1">Dashboard</h1><p class="lede">Where every request stands, and what to do next. ' + d.requests + " requests as of " + today() + ", average score " + d.avgScore + " out of 100.</p></header>" + tour(att) +
+      '<section class="stats4" aria-label="Amounts">' + stat("Paid", mh(a.paidCents), "from " + d.paidInvoices + " invoice" + (d.paidInvoices === 1 ? "" : "s") + (d.avgDaysToPay === null ? "" : ", paid in " + d.avgDaysToPay + " days on average")) + stat("Outstanding", mh(a.outstandingCents), "quotes sent: " + money(a.quotedCents)) + stat("Overdue", mh(d.overdue.cents), d.overdue.count ? d.overdue.count + " invoice" + (d.overdue.count === 1 ? "" : "s") + " past due: " + esc(d.overdue.clients.join(", ")) : "nothing past due", d.overdue.count > 0) + stat("Due in 7 days", mh(d.dueSoon.cents), d.dueSoon.count + " invoice" + (d.dueSoon.count === 1 ? "" : "s")) + "</section>" +
+      '<div class="two"><section aria-labelledby="p-h"><h2 class="lab" id="p-h">Pipeline</h2><ul class="lines">' + pipe.map((x) => line(x[0], x[1], Math.round((x[1] / pmax) * 100))).join("") + '</ul></section><section aria-labelledby="c-h"><h2 class="lab" id="c-h">Conversion, each step against the previous one</h2><ul class="lines">' + conv.map((x) => line(x[0], x[1], Math.round((x[1] / Math.max(1, f.received)) * 100), x[2])).join("") + "</ul></section></div>" +
+      '<section class="sec" aria-labelledby="a-h"><h2 class="lab" id="a-h">Needs your attention (' + att.length + ')</h2><ul class="att">' + att.map(([r, w]) => '<li><button type="button" class="rowlink" data-open="' + r.request.id + '"><span>' + esc(r.request.name) + '</span><span class="why">' + esc(w) + '</span><span class="go">Open</span></button></li>').join("") + '</ul></section><div class="page-end"></div>';
+  }
+
+  function tour(att) {
+    const first = S.records.find((r) => L.stageOf(r) === "scored" && r.score.action !== "none");
+    if (!first || !att.length) return "";
+    const q = first.request;
+    return '<section class="tour" aria-labelledby="tour-h"><div><p class="lab" id="tour-h">New here? Try this in about a minute</p><ol class="tsteps"><li><b>Open</b> ' + esc(q.name) + ', the newest request (score ' + first.score.total + ').</li><li><b>Create</b> the draft reply and read it.</li><li><b>Approve</b> it as the reviewer, then <b>send</b> it: the message goes to a simulated outbox.</li></ol></div><button type="button" class="btn lime" data-open="' + q.id + '">Start with ' + esc(q.name) + '</button></section>';
+  }
+  function nextBox(r) {
+    const why = attention(r);
+    if (!why) return '<div class="next calm"><p class="lab">Next step</p><p>Nothing to do on this request right now. Pick another one on the left.</p></div>';
+    const st = why.indexOf("ollow") >= 0 ? "follow" : why.indexOf("nvoice") >= 0 ? "invoice" : "reply";
+    const label = { reply: "Go to the reply", invoice: "Go to the invoice", follow: "Go to the follow-up" }[st];
+    return '<div class="next"><div><p class="lab">Next step</p><p>' + esc(why) + '.</p></div><button type="button" class="btn lime small" data-step="' + st + '">' + label + "</button></div>";
+  }
+
+  function draftBlock(d) {
+    const locked = !!d.sentAt;
+    return '<div class="dr"><h3>' + esc(d.kind) + "<span>" + esc(d.status) + "</span></h3>" +
+      '<label>To<input value="' + esc(d.to) + '" disabled></label><label style="margin-top:14px">Subject<input data-subj="' + d.id + '" value="' + esc(d.subject) + '"' + (locked ? " disabled" : "") + '></label>' +
+      '<label style="margin-top:14px">Body<textarea class="body" data-body="' + d.id + '"' + (locked ? " disabled" : "") + ">" + esc(d.body) + "</textarea></label>" +
+      '<p class="note">' + (d.approval ? "Approved by " + esc(d.approval.by) + " on " + d.approval.date + ". Editing the text removes this approval." : "Not approved: sending is blocked.") + (d.sentAt ? " Sent (simulated) on " + d.sentAt + "." : "") + "</p>" +
+      (locked ? "" : '<div class="row"><button type="button" class="btn small" data-act="save" data-d="' + d.id + '">Save edits</button><button type="button" class="btn lime small" data-act="approve" data-d="' + d.id + '">Approve as ' + esc(approver() || "...") + '</button><button type="button" class="btn small" data-act="send" data-d="' + d.id + '"' + (d.status === "approved" ? "" : ' disabled aria-describedby="why-' + d.id + '"') + ">Send (simulated)</button>" + (d.status === "approved" ? "" : '<span id="why-' + d.id + '" class="note" style="margin:0">Needs approval first</span>') + "</div>") + "</div>";
+  }
+
+  function stepScore(r) {
+    const sc = r.score, ag = L.runAgent(L.DEFAULT_AGENT_CONFIG(), r.request);
+    return '<p class="bigscore">' + sc.total + "<small>/ 100</small></p><p class=\"note\"><span class=\"tier " + sc.tier + '">' + sc.tier + "</span> &nbsp;" + esc(sc.label) + '</p><div class="scroll" tabindex="0" role="region" aria-label="Score breakdown"><table><thead><tr><th scope="col">Rule</th><th scope="col" class="n">Points</th><th scope="col">Why</th><th scope="col">Basis</th></tr></thead><tbody>' +
+      sc.breakdown.map((b) => { const rule = L.RULES.find((x) => x.id === b.id); return "<tr><td>" + esc(b.label) + '</td><td class="n">' + b.points + " / " + b.max + "</td><td>" + esc(b.why) + '</td><td class="muted">' + esc(rule.basis) + " · " + rule.sources.join(", ") + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      '<p class="note">Basis: public lead scoring guides. Weights and thresholds are ours. <a href="#/app/scoring">See sources</a>.</p>' +
+      '<h3 class="sub2">Agent assist (rules mode, no model)</h3><p class="note" style="margin-top:0">' + esc(ag.suggestion) + "</p>" + (ag.summary ? "<p>" + esc(ag.summary) + "</p>" : "") + (ag.questions.length ? '<ul class="plain">' + ag.questions.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : '<p class="note">No missing details found.</p>') + (ag.notes.length ? '<ul class="plain">' + ag.notes.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "");
+  }
+  function stepReply(r) {
+    const sc = r.score, firstD = r.drafts.filter((d) => d.kind === "quote" || d.kind === "clarify" || d.kind === "decline");
+    let h = "";
+    if (sc.action === "none") h += '<p class="alert">Flagged for human review (' + esc(sc.spam.join("; ")) + "). No draft is produced.</p>";
+    else if (!firstD.length) h += '<p class="note">A person approves every message before anything is sent.</p><div class="row"><button type="button" class="btn lime" data-act="draft">Create draft (' + sc.action + ")</button></div>";
+    firstD.forEach((d) => (h += draftBlock(d)));
+    if (r.quote) h += '<p class="note">Quote ' + r.quote.number + ": " + money(r.quote.totalCents) + ", valid until " + r.quote.validUntil + (r.quote.sentAt ? ", sent " + r.quote.sentAt : "") + ".</p>";
+    if (r.quote && r.quote.sentAt && !r.accepted && !r.lost) h += '<div class="row"><button type="button" class="btn small" data-act="accept">Simulate: client accepts</button><button type="button" class="btn small" data-act="lose">Simulate: client declines</button></div>';
+    return h;
+  }
+  function stepInvoice(r) {
+    if (!r.invoice) return r.accepted ? '<div class="row" style="margin-top:0"><button type="button" class="btn lime" data-act="invoice">Issue invoice</button></div>' : '<p class="note">Available after the client accepts the quote.</p>';
+    let h = '<p class="note" style="margin-top:0">' + r.invoice.number + " · " + money(r.invoice.totalCents) + " · issued " + r.invoice.issueDate + ", due " + r.invoice.dueDate + (r.paid ? ", paid " + r.paid : "") + '.</p><iframe class="inv" sandbox="" title="Invoice preview ' + esc(r.invoice.number) + '" srcdoc="' + esc(L.invoiceHtml(r)) + '"></iframe><details><summary>Plain-text version</summary><pre>' + esc(L.invoiceText(r)) + "</pre></details>";
+    r.drafts.filter((d) => d.kind === "invoice").forEach((d) => (h += draftBlock(d)));
+    if (!r.drafts.some((d) => d.kind === "invoice")) h += '<div class="row"><button type="button" class="btn lime small" data-act="invdraft">Create invoice email draft</button></div>';
+    if (!r.paid) h += '<div class="row"><button type="button" class="btn small" data-act="paid">Simulate: payment received</button></div>';
+    return h;
+  }
+  function stepFollow(r) {
+    const fu = L.planFollowUp(r, today());
+    let h = '<p class="note" style="margin-top:0">Quote unanswered 5 days after sending, or invoice unpaid 3 days after its due date. After one follow-up, no second one is planned.</p><p>' + esc(fu.state) + (fu.dueDate ? ", due " + fu.dueDate : "") + ". " + esc(fu.reason) + ".</p>";
+    if (fu.state === "due") h += '<div class="row"><button type="button" class="btn lime" data-act="followup">Create follow-up draft</button></div>';
+    r.drafts.filter((d) => d.kind.indexOf("followup") === 0).forEach((d) => (h += draftBlock(d)));
+    return h;
+  }
+
+  function vRequests(id) {
+    const all = S.records, act = all.filter((r) => attention(r)), inv = all.filter((r) => r.invoice && !r.paid);
+    const rows = filter === "action" ? act : filter === "invoice" ? inv : all;
+    const sel = rec(id) || all[0], r = sel, q = r.request;
+    if (lastSel !== q.id) { step = null; lastSel = q.id; }
+    const cur = step || autoStep(r);
+    const fb = (k, l, n) => '<button type="button" data-filter="' + k + '" aria-pressed="' + (filter === k) + '">' + l + " (" + n + ")</button>";
+    const sn = (k, l) => '<button type="button" data-step="' + k + '"' + (cur === k ? ' aria-current="step"' : "") + ">" + l + "</button>";
+    const body = cur === "score" ? stepScore(r) : cur === "invoice" ? stepInvoice(r) : cur === "follow" ? stepFollow(r) : stepReply(r);
+    return '<header class="ph"><h1 tabindex="-1">Requests</h1><p class="lede">Select a request, then follow the steps: score, reply, invoice, follow-up.</p></header>' +
+      '<div class="split"><section aria-label="Request list"><div class="filt" role="group" aria-label="Filter">' + fb("all", "All", all.length) + fb("action", "Needs action", act.length) + fb("invoice", "Unpaid invoices", inv.length) + '</div><ul class="rl">' +
+      (rows.map((x) => '<li><button type="button" class="rq" data-id="' + x.request.id + '"' + (x.request.id === q.id ? ' aria-current="true"' : "") + '><span class="nm">' + esc(x.request.name) + '</span><span class="sc">' + x.score.total + '<span class="vh"> out of 100</span></span><span class="sg">' + x.request.id + " · " + esc(L.stageOf(x)) + (amountOf(x) === null ? "" : " · " + money(amountOf(x))) + "</span></button></li>").join("") || '<li class="note">No request in this filter.</li>') +
+      '</ul></section><section class="dt" aria-label="Request detail"><h2>' + esc(q.name) + '</h2><p class="meta">' + q.id + " · " + (q.company ? esc(q.company) + " · " : "") + esc(L.catalogItem(q.service).label) + " · budget " + (q.budget === null ? "not stated" : money(q.budget * 100)) + " · timeline " + esc(q.timeline) + " · received " + q.receivedAt + '</p><p class="msg">' + esc(q.message) + "</p>" +
+      nextBox(r) + (notice ? '<p class="' + (notice.bad ? "alert" : "ok") + '" role="' + (notice.bad ? "alert" : "status") + '">' + esc(notice.text) + "</p>" : "") +
+      '<div class="snav" role="group" aria-label="Steps">' + sn("score", "2 · Score") + sn("reply", "3 · Reply and quote") + sn("invoice", "4 · Invoice") + sn("follow", "5 · Follow-up") + "</div>" + body +
+      '<details><summary>History</summary><ul class="plain">' + r.log.map((e) => "<li>" + e.date + ": " + esc(e.event) + "</li>").join("") + "</ul></details></section></div>";
+  }
+
+  function vNew() {
+    return '<header class="ph"><h1 tabindex="-1">New request</h1><p class="lede">Step 1. Adds a test entry to this page only. It is scored at once.</p></header><form id="reqform" class="form" novalidate><div class="fgrid">' +
+      '<label>Name<input name="name" required aria-required="true" autocomplete="off"></label><label>Email<input name="email" type="email" required aria-required="true" autocomplete="off"></label>' +
+      '<label>Company (optional)<input name="company" autocomplete="off"></label><label>Service<select name="service">' + L.CATALOG.map((c) => '<option value="' + c.id + '">' + esc(c.label) + "</option>").join("") + "</select></label>" +
+      '<label>Budget in USD (optional)<input name="budget" type="number" min="0" step="50"></label><label>Timeline<select name="timeline"><option value="asap">As soon as possible</option><option value="2-4w">2-4 weeks</option><option value="1-3m">1-3 months</option><option value="flexible">Flexible</option><option value="unknown" selected>Not sure</option></select></label>' +
+      '<label>How did you find us?<select name="source"><option value="referral">Referral</option><option value="directory">Directory</option><option value="website">Our website</option><option value="unknown" selected>Other / unknown</option></select></label><label>Do you decide on the budget?<select name="decisionMaker"><option value="yes">Yes</option><option value="unsure" selected>Not sure</option><option value="no">No</option></select></label></div>' +
+      '<label>Project description<textarea name="message" rows="5" required aria-required="true"></textarea></label><div id="formerr" role="alert"></div><div class="row" style="margin-top:28px"><button type="submit" class="btn lime">Submit request</button></div></form><div class="page-end"></div>';
+  }
+
+  function vOutbox() {
+    return '<header class="ph"><h1 tabindex="-1">Outbox</h1><p class="lede">Simulated: nothing is delivered. Every message here was approved by a named person first.</p></header><div class="scroll" tabindex="0" role="region" aria-label="Simulated outbox"><table><thead><tr><th scope="col">Date</th><th scope="col">To</th><th scope="col">Subject</th><th scope="col">Status</th></tr></thead><tbody>' +
+      (S.outbox.length ? S.outbox.map((o) => "<tr><td>" + o.date + "</td><td>" + esc(o.to) + "</td><td>" + esc(o.subject) + "</td><td class=\"muted\">simulated, not delivered</td></tr>").join("") : '<tr><td colspan="4">Empty</td></tr>') + '</tbody></table></div><div class="page-end"></div>';
+  }
+
+  function vScoring() {
+    return '<header class="ph"><h1 tabindex="-1">Scoring</h1><p class="lede">Nine rules, 100 points. The grid follows the BANT idea (budget, authority, need, timeline) and lead scoring guides from public sources. The weights and thresholds are ours and have not been validated on real sales.</p></header>' +
+      '<div class="scroll" tabindex="0" role="region" aria-label="Scoring rules"><table><thead><tr><th scope="col">Rule</th><th scope="col" class="n">Max points</th><th scope="col">Basis</th><th scope="col">Sources</th></tr></thead><tbody>' + L.RULES.map((x) => "<tr><td>" + esc(x.label) + '</td><td class="n">' + x.max + "</td><td>" + esc(x.basis) + '</td><td class="muted">' + x.sources.join(", ") + "</td></tr>").join("") + "</tbody></table></div>" +
+      '<p class="note">Priority: ' + L.TIERS.map((x) => x.id + " from " + x.min).join(", ") + ". A spam signal forces human review whatever the score.</p>" +
+      '<h2 class="sub2">Public sources (text read on 2026-12-09)</h2><ul class="srcs">' + L.SCORING_SOURCES.map((s) => '<li id="src-' + s.id + '"><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + s.id + " · " + esc(s.name) + "</a><p>" + esc(s.supports) + "</p></li>").join("") + "</ul>" +
+      '<h2 class="sub2">What is ours</h2><p class="note">Weights, thresholds and point scales are design choices. Matching each rule to a criterion is our reading of these guides. With no real customers yet, there is no history to tune them on.</p>' +
+      '<h2 class="sub2">Optional agent module</h2><p class="note">Rules mode by default: it reads the message and suggests missing details, questions and a next action. No model, no API key. A model mode exists only as a disabled setting and v1 makes no model call.</p><div class="page-end"></div>';
+  }
+
+  /* ---------- router ---------- */
+  function route(keepFocus) {
+    const h = location.hash || "#/", parts = h.split("/"), inApp = h.indexOf("#/app") === 0;
+    $("landing").hidden = inApp; $("app").hidden = !inApp;
+    if (!inApp) {
+      bar(null); document.title = "Lead-to-Cash - from request to paid invoice";
+      const el = h.length > 2 && h.charAt(1) !== "/" ? document.getElementById(h.slice(1)) : null;
+      if (el) el.scrollIntoView(); else if (!keepFocus && !first) window.scrollTo(0, 0);
+      first = false; return;
+    }
+    if (!S) return;
+    const view = NAV.some((n) => n[0] === parts[2]) || parts[2] === "new" ? parts[2] : "dashboard";
+    bar(view === "new" ? "" : view);
+    const html = view === "requests" ? vRequests(parts[3]) : view === "outbox" ? vOutbox() : view === "scoring" ? vScoring() : view === "new" ? vNew() : vDashboard();
+    const vw = $("view"); vw.innerHTML = html; vw.classList.remove("enter"); if (!keepFocus) { void vw.offsetWidth; vw.classList.add("enter"); }
+    document.title = "Lead-to-Cash - " + view;
+    if (!keepFocus && !first) { window.scrollTo(0, 0); const t = $("view").querySelector("h1"); if (t) t.focus({ preventScroll: true }); }
+    first = false;
+  }
+  window.addEventListener("hashchange", () => route());
+
+  document.addEventListener("click", (e) => {
+    const sc = e.target.closest("[data-scroll]"); if (sc) { e.preventDefault(); if (location.hash.indexOf("#/app") === 0) location.hash = "#/"; const el = $(sc.getAttribute("data-scroll")); setTimeout(() => el && el.scrollIntoView(), 0); return; }
+    const op = e.target.closest("[data-open]"); if (op) { step = null; notice = null; go("#/app/requests/" + op.getAttribute("data-open")); return; }
+    const row = e.target.closest("button.rq"); if (row) { notice = null; go("#/app/requests/" + row.getAttribute("data-id")); return; }
+    const fl = e.target.closest("[data-filter]"); if (fl) { filter = fl.getAttribute("data-filter"); route(true); return; }
+    const st = e.target.closest("[data-step]"); if (st) { step = st.getAttribute("data-step"); route(true); const b = document.querySelector('[data-step="' + step + '"]'); if (b) b.focus({ preventScroll: true }); return; }
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const r = rec((location.hash.split("/")[3]) || S.records[0].request.id), act = b.getAttribute("data-act"), d = b.getAttribute("data-d"), t = today();
+    const fields = () => ({ s: document.querySelector('[data-subj="' + d + '"]'), bd: document.querySelector('[data-body="' + d + '"]') });
+    const key = '[data-act="' + act + '"]' + (d ? '[data-d="' + d + '"]' : "");
+    const after = () => { const n = document.querySelector(key); if (n && !n.disabled) n.focus({ preventScroll: true }); };
+    if (act === "save") run(() => { const f = fields(); L.editDraft(r, d, { subject: f.s.value, body: f.bd.value }); });
+    else if (act === "approve") run(() => { const dr = r.drafts.find((x) => x.id === d), f = fields(); if (f.s.value !== dr.subject || f.bd.value !== dr.body) L.editDraft(r, d, { subject: f.s.value, body: f.bd.value }); L.approveDraft(r, d, approver(), t); });
+    else if (act === "send") run(() => L.sendDraft(r, d, t, S.outbox));
+    else if (act === "draft") run(() => { L.draftFirstReply(r, t); step = "reply"; });
+    else if (act === "accept") run(() => { L.acceptQuote(r, t); step = "invoice"; });
+    else if (act === "lose") run(() => L.loseRequest(r, t));
+    else if (act === "invoice") run(() => { L.issueInvoice(r, t, S.nextInvoiceSeq); S.nextInvoiceSeq++; step = "invoice"; });
+    else if (act === "invdraft") run(() => L.makeDraft(r, "invoice", t));
+    else if (act === "paid") run(() => L.markPaid(r, t));
+    else if (act === "followup") run(() => { L.draftFollowUp(r, t); step = "follow"; });
+    after();
+  });
+
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "reqform") return; e.preventDefault();
+    const f = e.target, v = (n) => f.elements[n].value, next = "R-" + String(S.records.length + 1).padStart(3, "0");
+    const req = { id: next, name: v("name").trim(), email: v("email").trim(), company: v("company").trim(), service: v("service"), budget: v("budget") === "" ? null : Number(v("budget")), timeline: v("timeline"), source: v("source"), decisionMaker: v("decisionMaker"), receivedAt: today(), message: v("message").trim() };
+    const ck = L.validateRequest(req);
+    if (!ck.ok) { $("formerr").innerHTML = '<p class="alert"><strong>Please check:</strong> ' + ck.errors.map((x) => esc(x.msg)).join(". ") + ".</p>"; return; }
+    S.records.push(L.newRecord(req)); filter = "all"; step = "score"; lastSel = null; notice = { bad: false, text: "Request " + next + " added and scored. It exists on this page only." }; go("#/app/requests/" + next);
+  });
+
+  $("today").addEventListener("change", () => { if (!L.isDate($("today").value)) $("today").value = S.today; route(true); });
+  $("approver").addEventListener("input", () => document.querySelectorAll('[data-act="approve"]').forEach((b) => { b.textContent = "Approve as " + ($("approver").value || "..."); }));
+  $("reset").addEventListener("click", load);
+  document.querySelectorAll("[data-fact]").forEach((n) => { const k = n.getAttribute("data-fact"); n.textContent = k === "rules" ? L.RULES.length : k === "templates" ? L.TEMPLATES.length : 6; });
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 }); document.querySelectorAll(".rv").forEach((n, i) => { n.style.transitionDelay = (i % 3) * 80 + "ms"; io.observe(n); }); } else document.querySelectorAll(".rv").forEach((n) => n.classList.add("in"));
+  load();
+})();
+
+</script>
+</body>
+</html>
