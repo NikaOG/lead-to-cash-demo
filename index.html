@@ -212,6 +212,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
 @media(max-width:900px){.split.picked>section.dt{order:-1}}
 @media(max-width:640px){.bar .in{gap:8px}.bar nav[aria-label="Platform"]{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}.bar .in>.btn{margin-left:auto}.ph{padding:24px 0 20px}.ph .lede{font-size:16px}.stat .num{font-size:30px}}
 .snav button{scroll-margin-top:130px}
+.imp{margin-top:56px}.imp .btn{display:inline-flex;color:var(--tx)}.imp:has(#csv:focus-visible) label.btn{outline:3px solid var(--lime);outline-offset:3px}
 
 </style>
 </head>
@@ -226,12 +227,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
     <section class="hero" aria-labelledby="hero-h">
       <div class="wrap hgrid">
         <div>
-          <p class="pill">Request to paid invoice, in one place</p>
-          <h1 id="hero-h" class="display">Stop losing paid work in your inbox.</h1>
-          <p class="lead">See which request to answer first. Get the reply and the quote drafted, approve them, then follow the money until it is paid.</p>
+          <p class="pill">For teams that quote work every week</p>
+          <h1 id="hero-h" class="display">Stop losing quotes between your CRM and your inbox.</h1>
+          <p class="lead">One line of sight from new request to paid invoice: who to answer first, which quote is waiting for approval, who still owes you.</p>
           <div class="cta">
             <a class="btn lime" href="#/app/dashboard">Try the live demo</a>
-            <a class="link" href="mailto:nikamagnim@gmail.com?subject=Lead-to-Cash%20for%20my%20business">Get it for your business</a>
+            <a class="link" href="mailto:nikamagnim@gmail.com?subject=Lead-to-Cash%20for%20our%20team">Set it up for our team</a>
           </div>
           <p class="hint">No sign-up. Fictional sample data. Nothing is sent.</p>
         </div>
@@ -266,7 +267,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
         </div>
         <div class="vs rv" role="region" aria-label="Comparison" tabindex="0">
           <table>
-            <thead><tr><th scope="col"></th><th scope="col">By hand</th><th scope="col">Lead-to-Cash</th></tr></thead>
+            <thead><tr><th scope="col"></th><th scope="col">CRM, documents and memory</th><th scope="col">Lead-to-Cash</th></tr></thead>
             <tbody>
               <tr><th scope="row">Who to answer first</th><td>Whoever wrote last</td><td>Highest score first</td></tr>
               <tr><th scope="row">Writing the quote</th><td>Copy, paste, edit</td><td>Drafted from the request</td></tr>
@@ -281,18 +282,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
     <section class="dark" id="yours" aria-labelledby="yours-h">
       <div class="wrap">
         <p class="lab rv">Make it yours</p>
-        <h2 id="yours-h" class="h2 rv">Built around how you already work.</h2>
+        <h2 id="yours-h" class="h2 rv">Set up on the tools you already use.</h2>
         <div class="trio">
-          <div class="rv"><h3>Your services and prices</h3><p>The catalog, the scoring rules and the message templates are written for your offer.</p></div>
-          <div class="rv"><h3>Your tools</h3><p>Email, forms or spreadsheets can be connected. That is built per project; this demo connects to nothing.</p></div>
-          <div class="rv"><h3>We deliver fast</h3><p>The timeline and the price depend on the project. You get both before any work starts.</p></div>
+          <div class="rv"><h3>Your rules, agreed with you</h3><p>Services, prices, scoring rules and message templates are written for your offer and stay readable by your team.</p></div>
+          <div class="rv"><h3>No new system to adopt</h3><p>We connect your CRM, forms and accounting tool where they allow it. That is built per project; this demo connects to nothing.</p></div>
+          <div class="rv"><h3>We deliver fast</h3><p>A fixed price and a timeline, agreed before any work starts.</p></div>
         </div>
         <div class="faq rv">
           <details><summary>Is this a finished product I can subscribe to?</summary><p>No. It is a working demo. We adapt it to your business as a project. If you need contracts and online payments today, tools such as HoneyBook or Dubsado already offer them.</p></details>
+          <details><summary>Where does our data go?</summary><p>In this demo, nowhere: what you type or import stays in the page and disappears when you reload. In a real setup it stays in the tools you choose, agreed with you first.</p></details>
+          <details><summary>Can we try it with our own requests?</summary><p>Yes. Open <a href="#/app/new">New request</a> and import a CSV export from your CRM or spreadsheet.</p></details>
           <details><summary>Does the demo send real messages?</summary><p>No. Sending is simulated, data stays in the page and disappears when you reload.</p></details>
           <details><summary>Where does the scoring come from?</summary><p>It is inspired by public lead scoring guides (BANT and others). The weights are ours and have not been validated on real sales. <a href="#/app/scoring">See rules and sources</a>.</p></details>
         </div>
-        <div class="cta"><a class="btn lime" href="mailto:nikamagnim@gmail.com?subject=Lead-to-Cash%20for%20my%20business">Tell us how you handle requests</a><a class="link" href="#/app/dashboard">Try the live demo</a></div>
+        <div class="cta"><a class="btn lime" href="mailto:nikamagnim@gmail.com?subject=Lead-to-Cash%20for%20my%20business">Show us your current process</a><a class="link" href="#/app/dashboard">Try the live demo</a></div>
       </div>
     </section>
 
@@ -311,7 +314,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
       <span class="sample">Sample data - fictional company</span>
       <span class="grow"></span>
       <details class="demo"><summary>Demo settings</summary><div><label class="inl">Demo date <input type="date" id="today"></label><label class="inl">Approver <input type="text" id="approver" maxlength="40" autocomplete="off"></label><button type="button" class="btn ghost small" id="reset">Reset sample data</button></div></details>
-      <a class="link" href="mailto:nikamagnim@gmail.com?subject=Lead-to-Cash%20for%20my%20business">Get it for your business</a>
+      <a class="link" href="mailto:nikamagnim@gmail.com?subject=Lead-to-Cash%20for%20our%20team">Set it up for our team</a>
     </div>
     <div class="wrap" id="view"></div>
   </div>
@@ -368,6 +371,36 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
   const err = (code, msg) => { const e = new Error(msg); e.code = code; return e; };
 
   /* ---------- step 1: the request form ---------- */
+  /* CSV import: quoted fields, "," or ";" separator, common CRM export headers. Invalid rows are reported, never guessed. */
+  function parseCSV(text) {
+    const t = String(text || "").replace(/^\uFEFF/, ""), head = t.split(/\r?\n/)[0], sep = head.split(";").length > head.split(",").length ? ";" : ",";
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"' && cell === "") q = true;
+      else if (c === sep) { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((x) => x.trim()));
+  }
+  function importCSV(text, today, firstNumber) {
+    const rows = parseCSV(text), out = { requests: [], errors: [] };
+    const head = (rows.shift() || []).map((h) => h.trim().toLowerCase().replace(/[^a-z]/g, ""));
+    rows.slice(0, 500).forEach((r, i) => {
+      const get = (...keys) => { for (const k of keys) { const j = head.indexOf(k); if (j >= 0 && String(r[j] || "").trim()) return String(r[j]).trim(); } return ""; };
+      const svc = get("service").toLowerCase(), item = CATALOG.find((c) => c.id === svc || c.label.toLowerCase() === svc);
+      const raw = get("budget", "amount").replace(/[$€£\s,]/g, ""), tl = get("timeline").toLowerCase();
+      const req = { id: "R-" + String(firstNumber + out.requests.length).padStart(3, "0"), name: get("name", "fullname") || (get("firstname") + " " + get("lastname")).trim(), email: get("email", "emailaddress"), company: get("company", "companyname"), service: item ? item.id : "other", budget: raw === "" ? null : Number(raw), timeline: TIMELINES.includes(tl) ? tl : "unknown", source: "unknown", decisionMaker: "unsure", receivedAt: today, message: get("message", "description", "notes") };
+      const v = validateRequest(req);
+      if (v.ok) out.requests.push(req); else out.errors.push("Row " + (i + 2) + ": " + v.errors.map((e) => e.msg).join(", "));
+    });
+    if (rows.length > 500) out.errors.push("Only the first 500 rows were read");
+    return out;
+  }
+
   function validateRequest(r) {
     const errors = [];
     if (!r || typeof r !== "object") return { ok: false, errors: [{ field: "request", msg: "Missing request" }] };
@@ -627,7 +660,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
     };
   }
 
-  return { SAMPLE_LABEL, STUDIO, CATALOG, RULES, SCORING_SOURCES, TIERS, TEMPLATES, TIMELINES, SOURCES, DECISION, templateVars, validateRequest, scoreRequest, spamSignals, agentAssist, runAgent, estimateLlmCost, DEFAULT_AGENT_CONFIG, render, buildQuote, makeDraft, editDraft, approveDraft, sendDraft, newRecord, draftFirstReply, acceptQuote, loseRequest, issueInvoice, markPaid, invoiceText, invoiceHtml, planFollowUp, draftFollowUp, stageOf, dashboard, fmtMoney, addDays, daysBetween, isDate, catalogItem, hashText, draftHash, esc };
+  return { SAMPLE_LABEL, STUDIO, CATALOG, RULES, SCORING_SOURCES, TIERS, TEMPLATES, TIMELINES, SOURCES, DECISION, templateVars, parseCSV, importCSV, validateRequest, scoreRequest, spamSignals, agentAssist, runAgent, estimateLlmCost, DEFAULT_AGENT_CONFIG, render, buildQuote, makeDraft, editDraft, approveDraft, sendDraft, newRecord, draftFirstReply, acceptQuote, loseRequest, issueInvoice, markPaid, invoiceText, invoiceHtml, planFollowUp, draftFollowUp, stageOf, dashboard, fmtMoney, addDays, daysBetween, isDate, catalogItem, hashText, draftHash, esc };
 });
 
 </script>
@@ -814,7 +847,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
       '<label>Company (optional)<input name="company" autocomplete="off"></label><label>Service<select name="service">' + L.CATALOG.map((c) => '<option value="' + c.id + '">' + esc(c.label) + "</option>").join("") + "</select></label>" +
       '<label>Budget in USD (optional)<input name="budget" type="number" min="0" step="50"></label><label>Timeline<select name="timeline"><option value="asap">As soon as possible</option><option value="2-4w">2-4 weeks</option><option value="1-3m">1-3 months</option><option value="flexible">Flexible</option><option value="unknown" selected>Not sure</option></select></label>' +
       '<label>How did you find us?<select name="source"><option value="referral">Referral</option><option value="directory">Directory</option><option value="website">Our website</option><option value="unknown" selected>Other / unknown</option></select></label><label>Do you decide on the budget?<select name="decisionMaker"><option value="yes">Yes</option><option value="unsure" selected>Not sure</option><option value="no">No</option></select></label></div>' +
-      '<label>Project description<textarea name="message" rows="5" required aria-required="true"></textarea></label><div id="formerr" role="alert"></div><div class="row" style="margin-top:28px"><button type="submit" class="btn lime">Submit request</button></div></form><div class="page-end"></div>';
+      '<label>Project description<textarea name="message" rows="5" required aria-required="true"></textarea></label><div id="formerr" role="alert"></div><div class="row" style="margin-top:28px"><button type="submit" class="btn lime">Submit request</button></div></form><section class="form imp" aria-labelledby="imp-h"><h2 class="sub2" id="imp-h">Or import your own requests</h2><p class="note">A CSV with columns name, email and message (company, budget, service, timeline are optional). HubSpot-style headers such as First Name and Amount work. The file is read in your browser and never uploaded.</p><label class="btn small" for="csv">Choose a CSV file</label><input type="file" id="csv" accept=".csv,text/csv" class="vh"><div id="imperr" role="alert"></div></section><div class="page-end"></div>';
   }
 
   function vOutbox() {
@@ -885,6 +918,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--lime)}
     S.records.push(L.newRecord(req)); filter = "all"; step = "score"; lastSel = null; notice = { bad: false, text: "Request " + next + " added and scored. It exists on this page only." }; go("#/app/requests/" + next);
   });
 
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "csv" || !e.target.files[0]) return;
+    const file = e.target.files[0], say = (m) => { $("imperr").innerHTML = '<p class="alert">' + m + "</p>"; };
+    if (file.size > 1000000) return say("The file is larger than 1 MB.");
+    file.text().then((text) => {
+      const r = L.importCSV(text, today(), S.records.length + 1);
+      if (!r.requests.length) return say("Nothing imported. " + esc(r.errors.slice(0, 5).join(". ") || "No data rows found") + ".");
+      r.requests.forEach((q) => S.records.push(L.newRecord(q))); filter = "all"; step = "score"; lastSel = null;
+      notice = { bad: false, text: r.requests.length + " imported and scored" + (r.errors.length ? ", " + r.errors.length + " skipped (" + r.errors.slice(0, 3).join("; ") + ")" : "") + ". They stay on this page only." };
+      go("#/app/requests/" + r.requests[0].id);
+    });
+  });
   $("today").addEventListener("change", () => { if (!L.isDate($("today").value)) $("today").value = S.today; route(true); });
   $("approver").addEventListener("input", () => document.querySelectorAll('[data-act="approve"]').forEach((b) => { b.textContent = "Approve as " + ($("approver").value || "..."); }));
   $("reset").addEventListener("click", load);
